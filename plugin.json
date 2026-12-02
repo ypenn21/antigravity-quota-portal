@@ -1,0 +1,12 @@
+{
+  "name": "antigravity-quota-portal",
+  "displayName": "Antigravity Quota Portal",
+  "version": "1.1.0",
+  "description": "FinOps quota visibility, token consumption tracking, 7-day WTU cycle monitoring, and automated access governance for Google Antigravity.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open the Antigravity Quota Portal side pane",
+    "Explain how weekly WTU quota resets and overage buffers work",
+    "Help me configure the Quota Portal for live GCP BigQuery and Firestore"
+  ]
+}

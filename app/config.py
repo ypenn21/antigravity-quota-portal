@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     WORKLOAD_PROJECT_ID: str = ""
     WORKLOAD_PROJECT_IDS: str = ""
     REGION: str = "us-east5"
+    FIRESTORE_DATABASE: str = "(default)"
     BIGQUERY_DATASET: str = "antigravity_inference_logs"
     ENABLED_GROUP_EMAIL: str = "antigravity-enabled@example.com"
     DISABLED_GROUP_EMAIL: str = "antigravity-disabled@example.com"

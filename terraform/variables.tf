@@ -14,6 +14,17 @@ variable "region" {
   default     = "us-east5"
 }
 
+variable "firestore_database_name" {
+  type        = string
+  description = "Cloud Firestore Native database ID (use a named database such as 'antigravity-portal' to avoid conflicting with an existing '(default)' database)"
+  default     = "antigravity-portal"
+
+  validation {
+    condition     = var.firestore_database_name == "(default)" || can(regex("^[a-z][a-z0-9-]{2,61}[a-z0-9]$", var.firestore_database_name))
+    error_message = "firestore_database_name must be '(default)' or a valid Firestore database ID (4-63 lowercase letters, digits, or hyphens, starting with a letter and ending with a letter or digit)."
+  }
+}
+
 variable "bigquery_dataset_name" {
   type        = string
   description = "BigQuery dataset name for exported Antigravity inference audit logs"

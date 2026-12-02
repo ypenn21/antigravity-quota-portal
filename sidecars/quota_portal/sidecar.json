@@ -1,0 +1,18 @@
+{
+  "command": "/bin/sh",
+  "args": ["start.sh"],
+  "restart_policy": "always",
+  "display_name": "Quota Portal",
+  "description": "Live Antigravity token consumption, credit utilization, 7-day WTU cycle tracking, and developer quota governance dashboard.",
+  "has_web_ui": true,
+  "ui_config": {
+    "display_name": "Quota Portal",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Quota Portal"
+      }
+    ]
+  }
+}

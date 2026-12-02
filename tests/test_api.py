@@ -572,6 +572,29 @@ def test_update_config_group_query_failure_returns_502_without_persisting_broken
     assert mock_db.get_config().enabled_group == orig_enabled
 
 
+def test_get_db_passes_configured_firestore_database(monkeypatch):
+    """Verify get_db() forwards settings.FIRESTORE_DATABASE to FirestoreDatabase when mock mode is off."""
+    from unittest.mock import MagicMock
+
+    import app.api.deps as deps
+    import app.db.firestore_client as fs_mod
+
+    fake_cls = MagicMock()
+    monkeypatch.setattr(deps, "_db_instance", None)
+    monkeypatch.setattr(deps, "_audit_emitter_instance", MagicMock())
+    monkeypatch.setattr(deps.settings, "USE_MOCK_SERVICES", False)
+    monkeypatch.setattr(deps.settings, "PROJECT_ID", "genai-apps-25")
+    monkeypatch.setattr(deps.settings, "FIRESTORE_DATABASE", "antigravity-portal")
+    monkeypatch.setattr(fs_mod, "FirestoreDatabase", fake_cls)
+
+    result = deps.get_db()
+    assert result is fake_cls.return_value
+    fake_cls.assert_called_once()
+    kwargs = fake_cls.call_args.kwargs
+    assert kwargs["project_id"] == "genai-apps-25"
+    assert kwargs["database"] == "antigravity-portal"
+
+
 
 
 

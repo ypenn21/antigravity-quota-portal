@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app import __version__
@@ -176,6 +176,53 @@ app.include_router(evaluator_router)
 app.include_router(audit_router)
 
 
+@app.get("/healthz")
+def healthz():
+    return {"status": "ok"}
+
+
+@app.get("/preload.js")
+def sidecar_preload_fallback():
+    """No-op fallback when accessed outside the Antigravity 2.0 sidecar gateway."""
+    return Response(content="", media_type="application/javascript")
+
+
+_SIDECAR_BRIDGE_JS = """(function () {
+  var origFetch = window.fetch.bind(window);
+  var urlToken = new URLSearchParams(window.location.search).get('token') || '';
+  window.fetch = function (input, init) {
+    var urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+    var isSameOriginApi = false;
+    try {
+      var parsed = new URL(urlStr, window.location.origin);
+      isSameOriginApi = parsed.origin === window.location.origin && parsed.pathname.startsWith('/api/');
+    } catch (_) {}
+    if (isSameOriginApi) {
+      if (window.sidecar && typeof window.sidecar.fetch === 'function') {
+        return window.sidecar.fetch(input, init);
+      }
+      if (urlToken) {
+        var nextInit = Object.assign({}, init || {});
+        var headers = new Headers(nextInit.headers || (input && input.headers) || {});
+        if (!headers.has('X-Sidecar-Token')) {
+          headers.set('X-Sidecar-Token', urlToken);
+        }
+        nextInit.headers = headers;
+        return origFetch(input, nextInit);
+      }
+    }
+    return origFetch(input, init);
+  };
+})();
+"""
+
+
+@app.get("/sidecar-bridge.js")
+def sidecar_bridge_script():
+    """Bridge same-origin /api/* fetch calls through window.sidecar.fetch inside Antigravity 2.0."""
+    return Response(content=_SIDECAR_BRIDGE_JS, media_type="application/javascript")
+
+
 @app.get("/api/health")
 def health_check():
     return {
@@ -204,5 +251,19 @@ if os.path.exists(STATIC_DIR):
             return FileResponse(file_path)
         index_file = os.path.join(real_static, "index.html")
         if os.path.isfile(index_file):
-            return FileResponse(index_file)
+            with open(index_file, encoding="utf-8") as f:
+                html = f.read()
+            # Ensure ES module script sends same-origin cookies through the Antigravity sidecar gateway
+            html = html.replace(
+                '<script type="module" crossorigin src="/assets/',
+                '<script type="module" src="/assets/',
+            )
+            inject_tags = []
+            if '/preload.js' not in html:
+                inject_tags.append('    <script src="/preload.js"></script>')
+            if '/sidecar-bridge.js' not in html:
+                inject_tags.append('    <script src="/sidecar-bridge.js"></script>')
+            if inject_tags and "</head>" in html:
+                html = html.replace("</head>", "\n".join(inject_tags) + "\n  </head>", 1)
+            return HTMLResponse(content=html)
         return JSONResponse(status_code=404, content={"detail": "Frontend not compiled"})

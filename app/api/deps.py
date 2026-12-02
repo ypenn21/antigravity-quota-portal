@@ -80,8 +80,15 @@ def get_db():
             else:
                 from app.db.firestore_client import FirestoreDatabase
 
-                logger.info(f"Initializing FirestoreDatabase (project={settings.PROJECT_ID})")
-                _db_instance = FirestoreDatabase(project_id=settings.PROJECT_ID, audit_emitter=emitter)
+                logger.info(
+                    f"Initializing FirestoreDatabase (project={settings.PROJECT_ID}, "
+                    f"database={settings.FIRESTORE_DATABASE})"
+                )
+                _db_instance = FirestoreDatabase(
+                    project_id=settings.PROJECT_ID,
+                    database=settings.FIRESTORE_DATABASE,
+                    audit_emitter=emitter,
+                )
         return _db_instance
 
 

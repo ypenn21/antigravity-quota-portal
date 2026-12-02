@@ -56,6 +56,10 @@ resource "google_cloud_run_v2_service" "portal_service" {
         value = google_bigquery_dataset.audit_dataset.dataset_id
       }
       env {
+        name  = "FIRESTORE_DATABASE"
+        value = google_firestore_database.database.name
+      }
+      env {
         name  = "ENABLED_GROUP_EMAIL"
         value = var.enabled_group_email
       }
